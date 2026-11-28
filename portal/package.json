@@ -1,0 +1,11 @@
+{
+  "name": "yidtech-hub",
+  "private": true,
+  "description": "Landing page & hub utama organisasi YIDTech di GitHub Pages",
+  "type": "module",
+  "scripts": {
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
+  }
+}

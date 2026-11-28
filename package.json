@@ -1,0 +1,19 @@
+{
+  "name": "yidtech-portal",
+  "private": true,
+  "description": "Yuyuid Technologies (YIDTech) Organization GitHub Pages Portal",
+  "type": "module",
+  "workspaces": [
+    "portal",
+    "portals/*"
+  ],
+  "scripts": {
+    "dev:hub": "npm --workspace=portal run docs:dev",
+    "dev:invitation": "npm --workspace=portals/invitation-portal run docs:dev",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/preview.mjs"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.3"
+  }
+}
