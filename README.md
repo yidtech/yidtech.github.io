@@ -8,6 +8,7 @@ Repository GitHub Pages organisasi **Yuyuid Technologies (`YIDTech`)** yang mena
 | --- | --- | --- | --- |
 | **YIDTech Hub** | `https://yidtech.github.io/` | `portal/` | — |
 | **Invitation Docs** | `https://yidtech.github.io/invitation-portal/` | `portals/invitation-portal/` | `YIDTech/invitation-mcp` |
+| **Invitation API** | `https://yidtech.github.io/invitation-api/` | `portals/invitation-api/` | `YIDTech/invitation-service-go` |
 
 ## Struktur Repository
 
@@ -20,7 +21,11 @@ yidtech.github.io/
 │   ├── docs/
 │   └── package.json
 ├── portals/
-│   └── invitation-portal/         # Portal Invitation (VitePress, base: '/invitation-portal/')
+│   ├── invitation-portal/         # Portal Invitation (VitePress, base: '/invitation-portal/')
+│   │   ├── docs/
+│   │   ├── package.json
+│   │   └── README.md
+│   └── invitation-api/            # Dokumentasi REST API invitation-service-go (base: '/invitation-api/')
 │       ├── docs/
 │       ├── package.json
 │       └── README.md
@@ -41,6 +46,9 @@ npm run dev:hub
 
 # Jalankan dev server Invitation Docs (http://localhost:5173/invitation-portal/)
 npm run dev:invitation
+
+# Jalankan dev server Invitation API (http://localhost:5173/invitation-api/)
+npm run dev:invitation-api
 
 # Build seluruh portal ke ./dist
 npm run build

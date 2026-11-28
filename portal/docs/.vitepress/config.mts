@@ -32,6 +32,11 @@ export default defineConfig({
             link: '/invitation-portal/',
             target: '_self',
           },
+          {
+            text: 'Invitation API',
+            link: '/invitation-api/',
+            target: '_self',
+          },
         ],
       },
       { text: 'Tambah Portal', link: '/guide/add-portal' },
@@ -51,6 +56,11 @@ export default defineConfig({
           {
             text: 'Invitation Docs',
             link: '/invitation-portal/',
+            target: '_self',
+          },
+          {
+            text: 'Invitation API',
+            link: '/invitation-api/',
             target: '_self',
           },
         ],

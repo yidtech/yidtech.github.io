@@ -10,6 +10,7 @@
   "scripts": {
     "dev:hub": "npm --workspace=portal run docs:dev",
     "dev:invitation": "npm --workspace=portals/invitation-portal run docs:dev",
+    "dev:invitation-api": "npm --workspace=portals/invitation-api run docs:dev",
     "build": "node scripts/build.mjs",
     "preview": "node scripts/preview.mjs"
   },

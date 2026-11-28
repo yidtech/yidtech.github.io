@@ -7,6 +7,7 @@ Halaman ini berisi daftar portal dokumentasi yang di-host pada GitHub Pages orga
 | Portal | URL | Sumber Knowledge | Deskripsi |
 | --- | --- | --- | --- |
 | **Invitation Docs** | <a href="/invitation-portal/" target="_self">`/invitation-portal/`</a> | `YIDTech/invitation-mcp` | Dokumentasi platform undangan digital — arsitektur, fitur SaaS, kontrak API, domain model, standar, dan ADR. |
+| **Invitation API** | <a href="/invitation-api/" target="_self">`/invitation-api/`</a> | `YIDTech/invitation-service-go` | Referensi REST API backend Go + PostgreSQL — auth & tenancy, undangan, tamu & RSVP, billing, check-in, media, model data, dan kode error. |
 
 ## Arsitektur Hosting
 

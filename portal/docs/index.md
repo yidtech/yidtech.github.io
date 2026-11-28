@@ -14,6 +14,10 @@ hero:
       link: /invitation-portal/
       target: _self
     - theme: alt
+      text: Invitation API
+      link: /invitation-api/
+      target: _self
+    - theme: alt
       text: Daftar Portal
       link: /portals
     - theme: alt
@@ -26,6 +30,12 @@ features:
     details: Portal dokumentasi platform undangan digital (Invitation) — arsitektur, widget builder, RSVP, tamu, billing, kontrak API, standar, dan ADR dari knowledge base invitation-mcp.
     link: /invitation-portal/
     linkText: Buka Invitation Docs
+    target: _self
+  - icon: 🔌
+    title: Invitation API
+    details: Referensi REST API invitation-service-go (Go + PostgreSQL) — endpoint, header, tenancy, model data, dan kode error INV-DD-NNN.
+    link: /invitation-api/
+    linkText: Buka Invitation API
     target: _self
   - icon: 🗂️
     title: Direktori Multi-Portal
