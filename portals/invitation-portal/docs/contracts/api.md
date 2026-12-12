@@ -1,6 +1,6 @@
 # REST API
 
-<Badge type="tip" text="verified (kontrak frontend)" /> · sumber: `contract.api` v6
+<Badge type="tip" text="verified (kontrak frontend)" /> · sumber: `contract.api` v10 (2026-12-12)
 
 Yang terverifikasi di sini adalah kontrak yang **diimplementasikan frontend** di service-nya dan ditegakkan
 oleh mock MSW. Backend nyata harus mengikutinya (atau frontend yang berubah lebih dulu).
@@ -8,20 +8,31 @@ oleh mock MSW. Backend nyata harus mengikutinya (atau frontend yang berubah lebi
 ## Konvensi
 
 - Base URL `NEXT_PUBLIC_API_URL`; path `/api/v1/<prefix>/...` (dibangun oleh `Service.url()`).
-- Header di setiap request: `x-state`, `x-realm`, `x-client-id` (+ `Accept-Language` di browser).
+- Header di setiap request: `x-state` (+ `Accept-Language` di browser). Request terautentikasi membawa `Authorization: Bearer <access token>` (Keycloak).
 - **Tenant:** request dashboard juga membawa `x-workspace-id`. Tanpa header → workspace personal. Workspace
   bukan milik user atau record workspace lain → **404 `NOT_FOUND`** (tidak pernah 403). `workspaceId` di body
   diabaikan. `/public/*` mengabaikan header ini.
-- **Auth:** `Authorization: Bearer <access token IAM>`; di luar production juga `x-user-id`. 401 → client
-  refresh sekali lewat `GET /api/v1/iam/session` lalu retry.
-- **Envelope** untuk setiap response:
+- **Auth:** Keycloak Bearer token (`sub` menjadi ID user); 401 → client refresh sekali lewat `GET /api/v1/auth/session` lalu retry.
+- **Envelope** untuk setiap response (mendukung pagination & dynamic `meta` termasuk `TabCountMeta` pada list):
 
 ```ts
-interface ApiResponse<T> {
+type AnyObject = Record<string, any> | object
+type TabCountMeta = { tab: { [k: string]: number } } & AnyObject
+
+interface Pagination {
+  page: number
+  limit: number
+  max_page: number
+  total: number
+}
+
+interface ApiResponse<T, TMeta extends AnyObject = AnyObject> {
   success: boolean
   data: T
   code?: string     // sukses: "INV-00-001"; gagal: INV-DD-NNN
   message?: string
+  pagination?: Pagination
+  meta?: TMeta
 }
 ```
 
@@ -77,21 +88,38 @@ Gagal: `success: false, data: null` (atau detail, mis. `{ key, limit, used }`). 
 | POST | `/billing/orders` + header `Idempotency-Key` | 201 `Order` (`pending`, `paymentUrl`); key sama → 200 | 404, 422, 409 `BILLING_ALREADY_ACTIVE` |
 | POST | `/billing/orders/:id/simulate` *(mock saja)* | 200 `Order` | 409 `BILLING_ORDER_NOT_PENDING` |
 
+## Akun, Onboarding, Product Tour & Referral
+
+| Method | Path | Body / query | Sukses | Error |
+|---|---|---|---|---|
+| GET / PATCH / DELETE | `/user/profile` | PATCH menerima `{ name?, email?, phone?, avatarUrl? }` (`person.CleanName` + `phone.NormalizeID`) | 200 `User` (+ `phone`, `accountType`, `primaryEventType`, `onboardedAt`) | 422 `VALIDATION_FAILED` |
+| PATCH | `/user/account-type` | `{ accountType: "PERSONAL" \| "BUSINESS", business? }` | 200 `{ accountType, businessProfile? }` | 403, 422 |
+| GET | `/onboarding/status` | – | 200 `{ onboarding, steps, businessProfile, acquisitionSource, user, workspace }` | |
+| POST / DELETE | `/onboarding/avatar` | multipart `file` di POST | 200 `{ avatarUrl }` | 422 |
+| PUT | `/onboarding/steps/{user-details,account-type,acquisition-source}` | step payload | 200 `{ onboarding, step }` | 422 |
+| POST | `/onboarding/submit` | `{}` | 201 `{ onboarding, user, workspace, dashboardTour }` | 409 `WORKSPACE_ONBOARDING_DONE`, 422 |
+| GET / POST | `/product-tours`, `/product-tours/:tourKey/{start,step,complete,skip,restart}` | step/event payload | 200 `UserProductTour` / `UserProductTour[]` + `user_product_tour_events` | 404, 422 |
+| GET / POST | `/referrals/me`, `/referrals/validate`, `/referrals/apply` | `?code=` / `{ code }` | 200 ringkasan / validasi / atribusi diskon welcome 10% | 409 `REFERRAL_ALREADY_ATTRIBUTED`, 422 `REFERRAL_CODE_INVALID` / `REFERRAL_SELF_FORBIDDEN` |
+| GET / POST | `/referrals/commissions`, `/referrals/payouts` | `?page&limit` / payout request | 200 ledger / riwayat / pengajuan withdraw | 422 `REFERRAL_INSUFFICIENT_BALANCE` |
+| POST | `/account/register`, `/account/forgot-password`, `/account/resend-verification` | `{ name?, email, password? }` (publik) | 202 `{ sent: true }` | 422, 429, 503 |
+| POST | `/account/verify-email`, `/account/reset-password` | `{ token, password? }` (publik) | 200 | 400 `ACCOUNT_TOKEN_INVALID`, 422 |
+| POST | `/account/change-password` | Next.js BFF `{ currentPassword, newPassword }` → backend Bearer `{ password }` | 200 `AuthSession` (rotasi cookie `yid_rt` + token baru) | 401 `AUTH_CREDENTIAL_INVALID`, 403, 422 `ACCOUNT_PASSWORD_REJECTED`, 429, 503 |
+
 ## Lain-lain
 
 | Method | Path | Sukses |
 |---|---|---|
-| GET | `/themes` | 200 `ThemeConfig[]` |
+| GET | `/themes` | 200 `ThemeConfig[]` + `pagination`, `meta` |
 | GET / POST / DELETE | `/media`, `/media/:id` (multipart `file`) | 200 `Media[]` / 201 `Media` / 200 `null` |
-| GET / PATCH / DELETE | `/user/profile` | 200 `User` |
 
-## Route handler Next.js (di `invitation-web`, bukan invitation API)
+## Route handler Next.js (di `invitation-web`, BFF)
 
 | Method | Path | Keterangan |
 |---|---|---|
-| POST | `/api/v1/iam/login` | facade Auth.js; 401 `AUTH_CREDENTIAL_INVALID`, 409 `SESSION_VERIFY_BEFORE_LOGIN` |
-| GET | `/api/v1/iam/session` | `AuthSession { accessToken, expiresAt, user }`, rotasi cookie |
-| POST | `/api/v1/iam/logout` | akhiri sesi Auth.js + IAM |
+| POST | `/api/v1/auth/login` | Direct Access Grant Keycloak; 401 `AUTH_CREDENTIAL_INVALID`, 401 `SESSION_VERIFY_BEFORE_LOGIN` |
+| GET | `/api/v1/auth/session` | `AuthSession { accessToken, expiresAt, user }`, rotasi cookie `yid_rt` |
+| POST | `/api/v1/auth/logout` | akhiri sesi Keycloak + hapus cookie |
+| POST | `/api/v1/account/change-password` | verifikasi `currentPassword` ke Keycloak → update password di backend → rotasi session |
 | GET | `/api/v1/youtube/search?q&pageToken` | proxy YouTube Data API; 503 `YOUTUBE_NOT_CONFIGURED` / `YOUTUBE_QUOTA_EXCEEDED`, 502 `YOUTUBE_UPSTREAM_FAILED` |
 
 ## Proposal (belum dibuat)

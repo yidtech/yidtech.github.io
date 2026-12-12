@@ -14,6 +14,9 @@ Semua path relatif terhadap `/api/v1`, kecuali health check. **Auth**: `–` pub
 | PATCH | `/workspaces/{id}` | U | 200 `Workspace` | [→](/reference/account#patch-workspaces-id) |
 | GET | `/user/profile` | U | 200 `User` | [→](/reference/account#get-user-profile) |
 | PATCH | `/user/profile` | U | 200 `User` | [→](/reference/account#patch-user-profile) |
+| PATCH | `/user/account-type` | U | 200 `{ accountType, businessProfile? }` | [→](/reference/account#onboarding-product-tour-referral) |
+| POST | `/account/change-password` | U | 200 `{ changed: true }` | [→](/reference/account#post-account-change-password) |
+| GET / POST / PUT | `/onboarding/*`, `/product-tours/*`, `/referrals/*` | U | onboarding, tur, komisi & payout | [→](/reference/account#onboarding-product-tour-referral) |
 
 ## Undangan & tema
 

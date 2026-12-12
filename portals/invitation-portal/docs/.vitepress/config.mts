@@ -46,6 +46,7 @@ export default defineConfig({
           { text: 'Arsitektur', link: '/overview/architecture' },
           { text: 'Product roadmap', link: '/overview/product-roadmap' },
           { text: 'Katalog fitur SaaS', link: '/overview/saas-features' },
+          { text: 'Strategi pasar Indonesia', link: '/overview/indonesian-market-strategy' },
         ],
       },
       {
@@ -62,6 +63,8 @@ export default defineConfig({
           { text: 'Plan & billing', link: '/features/plans-billing' },
           { text: 'Check-in hari H', link: '/features/event-checkin' },
           { text: 'Layout dashboard', link: '/features/dashboard-layout' },
+          { text: 'Onboarding & product tour', link: '/features/onboarding-and-tours' },
+          { text: 'Referral & Cuan', link: '/features/referral-commission' },
         ],
       },
       {

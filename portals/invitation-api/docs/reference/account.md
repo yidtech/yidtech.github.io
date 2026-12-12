@@ -79,10 +79,32 @@ Update parsial. `email` dikelola IAM dan tidak bisa diubah di sini.
 
 | Field | Tipe | Aturan |
 |---|---|---|
-| `name` | string? | 1–120 karakter setelah trim |
-| `avatarUrl` | string? | maks 2.048 karakter |
+| `name` | string? | 2–100 karakter valid (`person.CleanName`), ikut disinkronkan ke Keycloak bila aktif |
+| `phone` | string \| null? | dinormalisasi ke format E.164 Indonesia (`phone.NormalizeID`), string kosong/null menghapus nomor |
+| `avatarUrl` | string \| null? | maks 2.048 karakter |
 
 | Status | Kode | Kapan |
 |---|---|---|
 | 200 | `INV-00-001` | `User` yang diperbarui |
-| 422 | `INV-11-001` | Field tidak valid |
+| 422 | `INV-11-001` | Nama atau nomor telepon tidak valid |
+
+## `POST /account/change-password`
+
+Mengubah kata sandi user yang sedang login (terautentikasi `Authorization: Bearer ...` + rate limit per user). Pada `invitation-web`, rute ini dipanggil via Next.js BFF `/api/v1/account/change-password` yang lebih dulu memverifikasi `currentPassword` ke Keycloak lalu merotasi session cookie.
+
+| Field | Tipe | Aturan |
+|---|---|---|
+| `password` | string | minimal 8 karakter, tidak boleh sama dengan email/username |
+
+| Status | Kode | Kapan |
+|---|---|---|
+| 200 | `INV-00-001` | `{ "changed": true }` |
+| 422 | `INV-22-002` / `INV-11-001` | Kebijakan kata sandi ditolak |
+| 429 | – | Terlalu banyak percobaan |
+| 503 | – | Account flows tidak aktif (`AUTH_MODE=dev`) atau Keycloak down |
+
+## Onboarding, Product Tour & Referral
+
+- **Onboarding:** `GET /onboarding/status`, `POST/DELETE /onboarding/avatar`, `PUT /onboarding/steps/{user-details,account-type,acquisition-source}`, `POST /onboarding/submit`, serta `PATCH /user/account-type`.
+- **Product Tours:** `GET /product-tours`, `POST /product-tours/{tourKey}/{start,step,complete,skip,restart}` (`DASHBOARD_TOUR`, `INVITATION_LIST_TOUR`, `INVITATION_CREATE_TOUR`).
+- **Referral & Cuan:** `GET /referrals/validate?code=`, `POST /referrals/apply`, `GET /referrals/me`, `GET /referrals/commissions`, `GET /referrals/payouts`, `POST /referrals/payouts`.

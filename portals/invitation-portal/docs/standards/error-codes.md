@@ -1,6 +1,6 @@
 # Kode status & error (`INV-DD-NNN`)
 
-<Badge type="tip" text="verified" /> · sumber: `standard.error-codes` v5
+<Badge type="tip" text="verified" /> · sumber: `standard.error-codes` v6 (2026-12-12)
 
 Format: `INV-<domain 2 digit>-<kode 3 digit>`. Bangun dengan `codeSchema.instance(domain, "NNN")` dan daftarkan
 di `CODE_SCHEMA` (`src/configs/code-schema.ts`). **Jangan pernah** menomori ulang kode yang sudah ada; domain
@@ -16,10 +16,10 @@ baru ditambahkan ke `DomainType` + `getDomain()`.
 | realm | 03 | guest *(proposal)* | 17 |
 | user | 04 | message *(proposal)* | 18 |
 | role | 05 | billing | 19 |
-| permission | 06 | workspace *(proposal)* | 20 |
+| permission | 06 | workspace | 20 |
 | client | 07 | checkin | 21 |
-| token | 08 | | |
-| socket | 09 | | |
+| token | 08 | account | 22 |
+| socket | 09 | referral | 23 |
 | notification | 10 | | |
 | validation | 11 | | |
 | database | 12 | | |
@@ -47,9 +47,17 @@ baru ditambahkan ke `DomainType` + `getDomain()`.
 | `BILLING_VOUCHER_INVALID` | INV-19-003 | 422 | voucher tidak dikenal/kedaluwarsa |
 | `BILLING_ALREADY_ACTIVE` | INV-19-006 | 409 | order untuk plan yang sudah aktif |
 | `BILLING_ORDER_NOT_PENDING` | INV-19-007 | 409 | hasil pembayaran untuk order yang tidak pending |
+| `WORKSPACE_ONBOARDING_REQUIRED` | INV-20-001 | 403 | endpoint tenant dipanggil sebelum onboarding selesai |
+| `WORKSPACE_ONBOARDING_DONE` | INV-20-002 | 409 | `POST /onboarding` ketika onboarding sudah selesai |
 | `CHECKIN_TOKEN_INVALID` | INV-21-001 | 404 | token tamu tidak dikenal/dirotasi |
 | `CHECKIN_ALREADY_DONE` | INV-21-002 | 409 | sudah check-in di sesi itu |
 | `CHECKIN_NOT_OPEN` | INV-21-003 | 422 | sesi bukan milik undangan |
+| `ACCOUNT_TOKEN_INVALID` | INV-22-001 | 400 | tautan verifikasi/reset tidak valid atau kedaluwarsa |
+| `ACCOUNT_PASSWORD_REJECTED` | INV-22-002 | 422 | kata sandi ditolak kebijakan realm |
+| `REFERRAL_CODE_INVALID` | INV-23-001 | 422 | kode referral tidak valid atau nonaktif |
+| `REFERRAL_SELF_FORBIDDEN` | INV-23-002 | 422 | self-referral ditolak |
+| `REFERRAL_ALREADY_ATTRIBUTED` | INV-23-003 | 409 | akun sudah pernah ter-atribusi ke referrer |
+| `REFERRAL_INSUFFICIENT_BALANCE` | INV-23-004 | 422 | saldo komisi available di bawah minimum penarikan (Rp 50.000) |
 
 ## Pemetaan ke pesan UI
 
