@@ -37,11 +37,11 @@ features:
     details: Workspace sebagai tenant (x-workspace-id), plan Free/Premium berbasis entitlement, checkout one-off.
     link: /features/workspaces-teams
   - icon: 🔐
-    title: Autentikasi
-    details: Auth.js v5 dengan password IAM, Google dan GitHub yang difederasikan ke IAM melalui BFF Next.js.
+    title: Autentikasi & Akun (Keycloak OIDC)
+    details: Login OIDC via BFF Next.js, registrasi, verifikasi email, reset & ubah password, serta onboarding awal.
     link: /features/auth
   - icon: 📜
     title: ADR
-    details: Tujuh keputusan arsitektur — dari knowledge MCP hingga jenis acara dan federasi IAM.
+    details: Delapan keputusan arsitektur — dari knowledge MCP, desain widget, hingga migrasi Keycloak OIDC & onboarding.
     link: /adr/
 ---

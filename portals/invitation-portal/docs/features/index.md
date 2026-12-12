@@ -5,7 +5,7 @@ Legenda: ✅ terimplementasi (verified) · 🟡 sebagian · 📝 spec siap, belu
 
 | Fitur | Status | Inti yang sudah ada | Yang belum |
 |---|---|---|---|
-| [Autentikasi](/features/auth) | ✅ | Password IAM, Google & GitHub via Auth.js, refresh, logout, route guard | Sign-up, reset password, MFA |
+| [Autentikasi](/features/auth) | ✅ | Keycloak 26 OIDC lewat BFF (`/api/v1/auth/*`), registrasi, verifikasi email, lupa/reset/ubah password, onboarding guard | MFA / login sosial |
 | [Widget builder](/features/template-builder) | ✅ | 17 widget, 7 preset theme, DnD, undo/redo, animasi, validasi | Autosave, galeri template, cek konkurensi |
 | [Halaman publik](/features/public-invitation) | ✅ | SSR + cache, OG image, noindex, link personal, QR tamu | Revalidasi via webhook, watermark |
 | [RSVP tamu](/features/guest-rsvp) | ✅ | Server Action, deadline, "mungkin", jawaban terhubung ke tamu, drawer Balasan | Rate limit (backend) |
