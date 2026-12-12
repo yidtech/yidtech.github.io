@@ -10,5 +10,6 @@ atas spec fitur, kontrak, standar dan overview. ADR yang digantikan tetap disimp
 | [0003](/adr/0003-builder-document-schema) | Output builder = dokumen JSON section berversi | ⛔ superseded oleh 0004 |
 | [0004](/adr/0004-widget-design-document) | Desain undangan = theme preset + overrides + template + daftar widget | ✅ accepted, terimplementasi |
 | [0005](/adr/0005-event-types) | Jenis acara dengan detail per jenis (di luar pernikahan) | ✅ accepted, core terimplementasi |
-| [0006](/adr/0006-auth-bff-token-strategy) | Autentikasi lewat BFF Next.js | ✅ accepted, diamandemen 0007 |
-| [0007](/adr/0007-nextauth-iam-federation) | Auth.js dengan Google, GitHub & password IAM, difederasikan ke IAM | ✅ accepted |
+| [0006](/adr/0006-automated-pr-review) | Review PR otomatis berbasis knowledge base | 📝 proposed |
+| [0007](/adr/0007-keycloak-oidc) | Keycloak (OIDC) menggantikan IAM kustom untuk sign-in | ✅ accepted, terimplementasi |
+| [0008](/adr/0008-account-flows-and-onboarding) | Halaman akun mandiri (daftar, verifikasi, reset) & onboarding awal | ✅ accepted, terimplementasi |

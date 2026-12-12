@@ -1,6 +1,6 @@
 # Arsitektur
 
-<Badge type="tip" text="verified" /> · sumber: `overview.architecture` v7 (2026-11-27)
+<Badge type="tip" text="verified" /> · sumber: `overview.architecture` v8 (2026-12-12)
 
 Platform undangan digital. Host membuat undangan, mengisi data acara, mendesain halaman di **widget builder**,
 mem-publish dan membagikan `/<slug>`. Tamu membuka halaman dan bisa **RSVP**. Arah produk: undangan untuk
@@ -17,28 +17,31 @@ mem-publish dan membagikan `/<slug>`. Tamu membuka halaman dan bisa **RSVP**. Ar
 | i18n | react-intl (`id_ID`) untuk dashboard; `LABELS` untuk teks tamu |
 | Mock | msw 2 (browser worker + `msw/node`) |
 | Test | Vitest (unit), Playwright (e2e, stack nyata) |
-| Auth | Auth.js v5 (next-auth) di atas IAM |
+| Auth | Keycloak 26 OIDC (realm `yuyuid`, client `invitation-web` + BFF `/api/v1/auth/*`) & Admin flows di `invitation-service` (`invitation-admin`) |
 
 ## Route map
 
 ```
 app/
   layout.tsx                        root ramping: <html lang="id">, font, globals.css — TANPA provider
-  (landing-page)/page.tsx           "/" halaman marketing + demo undangan
-  (auth-layout)/login               "/login"
-  (dashboard)/layout.tsx            DashboardProviders + TheDashboard (sider + header)
-    dashboard/                      "/dashboard" (placeholder)
-    invitations/                    "/invitations" daftar, "/invitations/new" buat
-    (container)/invitations/[id]/   "/invitations/:id" form detail + aksi status + RSVP
-    settings/workspace/             "/settings/workspace" profil workspace aktif
-    billing/                        "/billing", "/billing/orders/:id"
+  (landing-page)/page.tsx           "/" halaman marketing modern + live demo undangan
+  (auth-layout)/                    "/login", "/register", "/verify-email", "/forgot-password", "/reset-password"
+  (onboarding)/onboarding/          "/onboarding" onboarding 3 langkah wajib sebelum dashboard
+  (dashboard)/layout.tsx            DashboardProviders + TheDashboard (collapsible sider + mobile Drawer + header)
+    dashboard/                      "/dashboard" statistik undangan, RSVP, acara terdekat, quick actions
+    invitations/                    "/invitations" daftar, "/invitations/new" buat, "/invitations/:id" detail
+    subscribe/                      "/subscribe" perbandingan paket & checkout modal in-place
+    referrals/                      "/referrals" referral code, riwayat komisi & pengajuan payout
+    settings/account/               "/settings/account" profil, change password, tipe akun, replay tour
+    settings/workspace/             "/settings/workspace" active workspace & daftar/switcher workspace
+    billing/                        "/billing" riwayat tagihan; "/billing/orders/:id" (PageBlank + OrderPaymentView)
   (editor)/layout.tsx               DashboardProviders saja (layar penuh)
     editor/[id]/                    "/editor/:id" widget builder
     checkin/[id]/                   "/checkin/:id" check-in usher (antrean offline)
   (invitation-render)/[slug]/       "/<slug>" undangan publik (SSR, streamed), OG image, not-found, error
-                                    "/<slug>?to=<token>" = halaman personal
-  api/auth/[...nextauth]            route Auth.js (OAuth, CSRF, session)
-  api/v1/iam/{login,session,logout} facade auth (BFF)
+                                    "/<slug>?to=<guest token>" = halaman personal; footer CTA referral (?ref=&inv=)
+  api/v1/auth/{login,session,logout} Next.js BFF ke Keycloak OIDC (cookie httpOnly yid_rt)
+  api/v1/account/change-password    Next.js BFF verifikasi currentPassword → backend Keycloak Admin reset → rotasi sesi
   api/v1/youtube/search             proxy YouTube Data API (key tetap di server)
   robots.ts, sitemap.ts             hanya "/" yang terdaftar; undangan noindex
 ```
@@ -66,8 +69,8 @@ src/
     organism/widgets/                                 definisi widget, registry, validasi, renderer
     organism/theme-builder/                           shell editor, panel, DnD
     screens/<area>/                                   screen client per halaman
-  stores/reducers/<domain>/   app, auth, user, invitation, theme, design, media, rsvp, guest,
-                              workspace, billing, checkin
+  stores/reducers/<domain>/   app, auth, account, onboarding, product-tour, referral, user,
+                              invitation, theme, design, media, rsvp, guest, workspace, billing, checkin
   services/<domain>/          service axios turunan Service (unwrap envelope)
   __mocks__/                  handler MSW
   utils/                      themes, templates, slug, youtube, api-error, navigation, event-types …
@@ -95,7 +98,7 @@ terlihat di dashboard (browser) tanpa backend nyata. Handler `msw/node` dimuat s
 ## End-to-end test
 
 `pnpm test:e2e` (Playwright) menjalankan `next dev` kedua di port 4002 **tanpa mock**:
-login IAM → buat undangan pernikahan → editor (preset Nocturne + animasi cover, simpan) → publish → tamu
+login Keycloak → buat undangan pernikahan → editor (preset Nocturne + animasi cover, simpan) → publish → tamu
 tanpa login membuka `/<slug>` dan RSVP → host melihat jawabannya. Berjalan di workspace bisnis
 "E2E Otomatis" dan membersihkan undangan `e2e-*` setelahnya. API harus mencantumkan
 `http://localhost:4002` di `CORS_ORIGINS`.

@@ -6,8 +6,9 @@ tanpa perubahan kode.
 
 | | |
 |---|---|
-| Bahasa / runtime | Go 1.26, `net/http` |
-| Database | PostgreSQL 14+ (`pgx/v5`), migrasi SQL ter-embed |
+| Bahasa / runtime | Go 1.26, Fiber v2 + GORM + `yuyuid-core` |
+| Database & Cache | PostgreSQL 14+, Redis, migrasi SQL (`golang-migrate`) |
+| Identity | Keycloak 26 OIDC (JWKS RS256 + Admin API) |
 | Base path | `/api/v1` |
 | Format | JSON, envelope `{ success, code, message?, data }` |
 | Repo | `YIDTech/invitation-service-go` |
@@ -16,26 +17,25 @@ tanpa perubahan kode.
 
 | Lingkungan | Base URL |
 |---|---|
-| Lokal | `http://localhost:8080/api/v1` |
-| Docker Compose | `http://localhost:8080/api/v1` (PostgreSQL di port host `5433`) |
+| Lokal | `http://localhost:8081/api/v1` |
+| Docker Compose | `http://localhost:8081/api/v1` |
 
 Semua path di referensi ditulis relatif terhadap `/api/v1`. Contoh: `GET /invitations` berarti
-`GET http://localhost:8080/api/v1/invitations`.
+`GET http://localhost:8081/api/v1/invitations`.
 
 ## Request pertama
 
-Dalam mode `AUTH_MODE=dev` (default lokal), request tanpa header `x-user-id` dianggap sebagai user demo
-`usr_001`. Setelah `make seed`:
+Dalam mode `AUTH_MODE=dev` (default lokal tanpa Keycloak), request tanpa token memakai user demo. Dengan `AUTH_MODE=keycloak`, kirim `Authorization: Bearer <access_token>`:
 
 ```bash
-# Daftar undangan di workspace personal usr_001
-curl -s localhost:8080/api/v1/invitations | jq '.data[].slug'
+# Daftar undangan di workspace personal
+curl -s -H 'Authorization: Bearer <token>' localhost:8081/api/v1/invitations | jq '.data[].slug'
 
-# Undangan di workspace bisnis (EO)
-curl -s -H 'x-workspace-id: ws_eo' localhost:8080/api/v1/invitations
+# Daftar undangan di workspace bisnis (EO)
+curl -s -H 'Authorization: Bearer <token>' -H 'x-workspace-id: ws_eo' localhost:8081/api/v1/invitations
 
 # Halaman publik (tanpa auth)
-curl -s localhost:8080/api/v1/public/invitations/budi-maya | jq .data.title
+curl -s localhost:8081/api/v1/public/invitations/budi-maya | jq .data.title
 ```
 
 Response sukses:
