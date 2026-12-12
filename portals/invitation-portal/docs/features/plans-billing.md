@@ -1,6 +1,6 @@
 # Plan, entitlement, kuota & billing
 
-<Badge type="warning" text="partial" /> · sumber: `feature.plans-billing` v3 · PR #6
+<Badge type="warning" text="partial" /> · sumber: `feature.plans-billing` v4 (2026-12-12) · PR #6, #14
 
 Cara produk menghasilkan uang: plan memberi **entitlement**, entitlement ditegakkan backend, dan pembayaran
 memindahkan workspace atau undangan ke sebuah plan.
@@ -18,8 +18,7 @@ memindahkan workspace atau undangan ke sebuah plan.
   published **tanpa** upgrade aktif terhadap `invitations.active`; batch tamu harus muat dalam `guests.per_invitation`.
 - **Checkout:** order + voucher opsional → `pending`, `gateway: "mock"`, kedaluwarsa +24 jam. Satu order per
   header `Idempotency-Key`. `POST /billing/orders/:id/simulate` menggantikan webhook; `paid` membuat/memperpanjang upgrade.
-- **Frontend:** domain Redux `billing`, hook `useEntitlement(key, invitationId?)`, halaman `/billing` dan
-  `/billing/orders/:id` (polling 3 detik saat pending), badge Free/Premium dan drawer "Upgrade ke Premium".
+- **Frontend:** domain Redux `billing`, hook `useEntitlement(key, invitationId?)`, halaman `/billing`, `/subscribe` (perbandingan paket + Modal checkout berbasis query param `?plan=<id>` yang saat submit **Process to Payment** berganti isi menjadi `?plan=<id>&orderId=<id>` memakai komponen bersama `OrderPaymentView` tanpa pindah halaman), dan `/billing/orders/:id` (memakai layout full putih tanpa header `PageBlank` + `OrderPaymentView`, polling 3 detik saat pending), badge Free/Premium dan drawer "Upgrade ke Premium" dengan preview diskon welcome referral 10%.
 
 ## Belum ada
 

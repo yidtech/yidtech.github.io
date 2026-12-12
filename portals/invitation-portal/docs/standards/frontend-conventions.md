@@ -1,6 +1,6 @@
 # Konvensi frontend (`invitation-web`)
 
-<Badge type="tip" text="verified" /> · sumber: `standard.frontend-conventions` v9
+<Badge type="tip" text="verified" /> · sumber: `standard.frontend-conventions` v10 (2026-12-12)
 
 Ringkasan aturan yang ditegakkan di kode. Versi lengkap dan otoritatif: skill repo
 `.claude/skills/invitation-frontend-architecture/SKILL.md` (plus `feature-development`, `testing-strategy`,
@@ -34,7 +34,8 @@ Ringkasan aturan yang ditegakkan di kode. Versi lengkap dan otoritatif: skill re
 
 - Turunkan dari `Service` (`src/services/service.ts`): `super(http, "<prefix>")`, URL dari `this.url()`,
   setiap method mengembalikan `this.unwrap(...)`.
-- Kode client memakai `interceptor-client`; Server Components / Server Actions memakai `InterceptorServer`.
+- List pagination & `meta`: setiap endpoint list wajib mengimplementasikan pagination (`?page&limit`; response `pagination: { page, limit, max_page, total }`) dan `meta: AnyObject` (termasuk `meta.tab` untuk tab counting).
+- Kode client memakai `interceptor-client`; rute Next.js BFF memakai `InterceptorApp`; Server Components / Server Actions memakai `InterceptorServer`.
 
 ## MSW
 
@@ -49,7 +50,7 @@ Ringkasan aturan yang ditegakkan di kode. Versi lengkap dan otoritatif: skill re
   Teks **untuk tamu** dari `LABELS` (`src/utils/templates/labels.ts`).
 - **Tabel:** kolom setiap antd `Table` ada di hook `src/hooks/<domain jamak>/useTable<Domain>.tsx` yang
   mengembalikan `{ columns }`. Jangan deklarasi `columns` inline.
-- **Layout halaman:** halaman dengan form memakai `PageHeaderAlt` (`mode="basic"` atau `mode="tabs"`).
+- **Layout halaman:** halaman dengan header/form memakai `PageHeaderAlt` (`mode="basic"` atau `mode="tabs"`); halaman dashboard full putih tanpa header sama sekali memakai `PageBlank`.
 - **Satu form untuk create & edit** per entitas; halaman hanya berbeda di aksi header dan pemanggilan submit.
 - **Jenis acara:** jangan baca `invitation.couple`/`details` langsung; pakai `getInvitationProfile`,
   `getInvitationDetails`, `getInvitationHeadline`, `getDefaultSectionHeading`.

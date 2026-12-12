@@ -1,22 +1,26 @@
 # Workspace, member, klien & white-label
 
-<Badge type="warning" text="partial" /> · sumber: `feature.workspaces-teams` v2 · PR #5
+<Badge type="warning" text="partial" /> · sumber: `feature.workspaces-teams` v5 (2026-12-12) · PR #5, #14
 
 Spec ini mendefinisikan **batas tenant** yang diandalkan semua fitur SaaS lain.
 
-## Sudah ada (mock API)
+## Sudah ada
 
 - **Model:** `Workspace { id, name, kind: "personal" | "business", ownerId, role, createdAt, updatedAt }`.
   `workspaceId` wajib di `Invitation`, `Guest`, `Rsvp`, `Media`. Hanya role `owner` yang dipakai saat ini.
 - **Workspace aktif** disimpan di localStorage dan dikirim interceptor sebagai header `x-workspace-id`.
   Saat load: id tersimpan → personal → pertama. `WorkspaceProvider` baru merender children setelah workspace diketahui.
 - **Ganti workspace** me-reset domain Redux milik tenant (invitation, guest, rsvp, media, design) dan
-  mengarahkan ke `/invitations`.
-- **API:** `GET /workspaces`, `POST /workspaces { name }` (buat workspace bisnis), `PATCH /workspaces/:id`. Nama 2–60 karakter.
+  pada switcher header mengarahkan ke `/invitations`, sedangkan di `/settings/workspace` langsung memperbarui workspace aktif di halaman.
+- **API:** `GET /workspaces` (`?page&limit`, `pagination`, `meta`), `POST /workspaces { name }` (buat workspace bisnis), `PATCH /workspaces/:id`. Nama 2–60 karakter.
 - **Isolasi:** header workspace asing atau record workspace lain → **404 `NOT_FOUND`** (bukan 403, agar id
   tenant lain tidak bisa ditebak). `workspaceId` di body diabaikan. Endpoint publik mengabaikan header; slug
   tetap unik global.
-- **UI:** switcher di header dashboard, drawer "Buat workspace bisnis", halaman `/settings/workspace`.
+- **UI:**
+  - Switcher di header dashboard & drawer "Buat workspace bisnis".
+  - Submenu **Pengaturan** di sidebar (`Akun` → `/settings/account`, `Workspace` → `/settings/workspace`).
+  - `/settings/workspace`: menampilkan kartu **Workspace Aktif** (badge aktif, form ubah nama, kind, role, tanggal dibuat, ID) serta kartu **Daftar Workspace** berisi seluruh workspace milik user dengan tombol **Gunakan Workspace** (`selectWorkspace`) dan tombol buat workspace bisnis.
+  - `/settings/account`: mengelola profil pribadi, ubah kata sandi, tipe akun, dan replay product tour.
 
 ## Konsep target
 

@@ -10,7 +10,10 @@ invitation-mcp.
 | `11` | Validasi |
 | `15` | Undangan |
 | `19` | Billing |
+| `20` | Onboarding & workspace |
 | `21` | Check-in |
+| `22` | Akun & kata sandi |
+| `23` | Referral & komisi |
 
 ## Daftar kode
 
@@ -31,9 +34,17 @@ invitation-mcp.
 | `INV-19-003` | `BILLING_VOUCHER_INVALID` | 422 | Voucher kosong, tidak dikenal, kedaluwarsa, atau bukan untuk plan ini | `null` |
 | `INV-19-006` | `BILLING_ALREADY_ACTIVE` | 409 | Undangan sudah punya upgrade aktif untuk plan yang sama | `null` |
 | `INV-19-007` | `BILLING_ORDER_NOT_PENDING` | 409 | Hasil pembayaran untuk order yang sudah final | `null` |
+| `INV-20-001` | `WORKSPACE_ONBOARDING_REQUIRED` | 403 | Endpoint tenant diakses sebelum onboarding selesai | `null` |
+| `INV-20-002` | `WORKSPACE_ONBOARDING_DONE` | 409 | `POST /onboarding` ketika onboarding sudah selesai | `null` |
 | `INV-21-001` | `CHECKIN_TOKEN_INVALID` | 404 | Token QR tidak dikenal untuk undangan ini | `null` |
 | `INV-21-002` | `CHECKIN_ALREADY_DONE` | 409 | Tamu sudah check-in di sesi ini | check-in pertama |
 | `INV-21-003` | `CHECKIN_NOT_OPEN` | 422 | `eventId` bukan sesi undangan ini | `null` |
+| `INV-22-001` | `ACCOUNT_TOKEN_INVALID` | 400 | Token verifikasi/reset tidak dikenal atau kedaluwarsa | `null` |
+| `INV-22-002` | `ACCOUNT_PASSWORD_REJECTED` | 422 | Kata sandi baru ditolak kebijakan realm | `null` |
+| `INV-23-001` | `REFERRAL_CODE_INVALID` | 422 | Kode referral tidak valid atau nonaktif | `null` |
+| `INV-23-002` | `REFERRAL_SELF_FORBIDDEN` | 422 | Self-referral ditolak | `null` |
+| `INV-23-003` | `REFERRAL_ALREADY_ATTRIBUTED` | 409 | User sudah pernah ter-atribusi ke referrer | `null` |
+| `INV-23-004` | `REFERRAL_INSUFFICIENT_BALANCE` | 422 | Saldo available di bawah minimum penarikan | `null` |
 
 ::: tip Nomor yang dilewati
 `INV-19-004` dan `INV-19-005` dicadangkan di knowledge base untuk fitur billing berikutnya dan belum dipakai
