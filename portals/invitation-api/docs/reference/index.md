@@ -82,6 +82,5 @@ Semua path relatif terhadap `/api/v1`, kecuali health check. **Auth**: `–` pub
 
 ## Tidak diimplementasikan di service ini
 
-- `/iam/*` — milik `sso.service` (login, refresh, session).
-- `DELETE /user/profile` — penghapusan akun adalah proses UU PDP lewat SSO.
+- `/api/v1/auth/{login,session,logout}` — berada di BFF Next.js (`invitation-web`) untuk menukar password/refresh cookie langsung ke Keycloak OIDC.
 - Webhook payment gateway asli — direncanakan di [Phase 7](/guide/phases#phase-7).

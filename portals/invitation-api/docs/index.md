@@ -21,8 +21,8 @@ hero:
 
 features:
   - icon: 🔐
-    title: Auth & tenancy
-    details: Bearer JWT (atau header x-user-id di mode dev). Workspace dipilih lewat x-workspace-id; record tenant lain selalu 404.
+    title: Auth & tenancy (Keycloak OIDC)
+    details: Bearer JWT RS256 diverifikasi via Keycloak JWKS (atau mode dev lokal). Workspace dipilih lewat x-workspace-id; record tenant lain selalu 404.
     link: /guide/auth-tenancy
   - icon: 💌
     title: Undangan

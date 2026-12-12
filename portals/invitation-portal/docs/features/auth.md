@@ -1,68 +1,55 @@
-# Autentikasi
+# Autentikasi & Manajemen Akun (Keycloak OIDC)
 
-<Badge type="tip" text="verified" /> · sumber: `feature.auth` v3 · keputusan: [ADR-0006](/adr/0006-auth-bff-token-strategy), [ADR-0007](/adr/0007-nextauth-iam-federation)
+<Badge type="tip" text="verified" /> · keputusan: [ADR-0007](/adr/0007-keycloak-oidc), [ADR-0008](/adr/0008-account-flows-and-onboarding)
 
-**Cakupan:** login email/username + password IAM, login **Google dan GitHub** (satu-satunya provider sosial
-yang diizinkan), bootstrap sesi saat reload, refresh token IAM, retry setelah 401, logout, proteksi route
-dashboard/editor. **Di luar cakupan:** sign-up, reset/ganti password, provider lain, MFA, UI account linking.
+**Cakupan:** login email/username + password lewat BFF Keycloak 26 (realm `yuyuid`), bootstrap sesi saat reload, refresh token otomatis, retry setelah 401, logout, halaman akun mandiri (`/register`, `/verify-email`, `/forgot-password`, `/reset-password`), ubah kata sandi terautentikasi (`/settings/account#change-password`), serta proteksi rute oleh `proxy.ts` dan `OnboardingGate`.
 
 ## Alur
 
-```
-Password  LoginScreen → POST /api/v1/iam/login → signIn("iam") → IAM POST /auth/login
-          → token disimpan di JWT Auth.js (cookie httpOnly) → GET /api/v1/iam/session → AuthSession
+```text
+Login      LoginScreen → POST /api/v1/auth/login (Next.js BFF)
+           → Keycloak OIDC Direct Access Grants (client invitation-web)
+           → refresh token di httpOnly cookie yid_rt + AuthSession { accessToken, expiresAt, user }
 
-Sosial    tombol → server action socialSignIn → OAuth Google/GitHub → /api/auth/callback/<provider>
-          → callback signIn: identitas terverifikasi → IAM POST /auth/federated (client rahasia)
-          → token IAM disimpan → redirect ke next
+Boot       proxy.ts: route terproteksi tanpa cookie yid_rt → redirect /login?next=<path>
+           AuthProvider → GET /api/v1/auth/session → rotasi cookie yid_rt + accessToken di memori
 
-Boot      proxy.ts: route terproteksi tanpa cookie → 307 /login?next=<path>
-          AuthProvider → GET /api/v1/iam/session → refresh lewat IAM pre-connect bila < 2 menit lagi kedaluwarsa
+Refresh    timer saga sebelum expiresAt; 401 pada client → single-flight refresh lalu retry
+Logout     POST /api/v1/auth/logout → revoke sesi di Keycloak + hapus cookie yid_rt → /login
 
-Refresh   timer saga 2 menit sebelum expiresAt
-401       interceptor: satu refresh bersama → retry sekali; gagal → /login?next=
-Logout    POST /api/v1/iam/logout → signOut → IAM /auth/logout → cookie dihapus → /login
+Akun       /register, /verify-email, /forgot-password, /reset-password
+           → invitation-service (/api/v1/account/*) lewat Keycloak Admin API (invitation-admin) + SMTP
+
+Ganti PW   POST /api/v1/account/change-password (Next.js BFF)
+           → verifikasi currentPassword ke Keycloak → POST /account/change-password backend → rotasi sesi
 ```
 
 ## Lapisan
 
 | Lapisan | File | Tanggung jawab |
 |---|---|---|
-| Konfigurasi Auth.js | `auth.ts` | Provider `iam` (Credentials), `google`, `github`; federasi; simpan + refresh token; `session` hanya mengekspos access token |
-| Route Auth.js | `app/api/auth/[...nextauth]` | Redirect/callback OAuth, CSRF |
-| Facade (kontrak tetap) | `app/api/v1/iam/{login,session,logout}` | Cek same-origin, pemetaan error ke envelope |
-| Klien IAM (server) | `src/services/iam/iam.server.ts` | login, pre-connect, logout, federated |
-| Browser | `auth.token.ts`, `auth.saga.ts`, `interceptor-client.ts`, `AuthProvider` | Access token di memori, header Bearer, refresh proaktif |
-| Edge | `proxy.ts` | Redirect optimistis berdasarkan keberadaan cookie (dilewati di mode mock) |
+| BFF Next.js | `app/api/v1/auth/{login,session,logout}`, `app/api/v1/account/change-password` | Same-origin check, simpan `KEYCLOAK_CLIENT_SECRET`, kelola cookie `yid_rt`, panggil Keycloak ROPC |
+| Klien Keycloak (server) | `src/services/auth/keycloak.server.ts`, `src/services/auth/session-cookie.ts` | Password grant, refresh token rotation, revoke session |
+| Akun publik & BFF | `src/services/account/account.service.ts`, `src/stores/reducers/account/` | Register, resend/verify email, forgot/reset password (`InterceptorPublic`), change password (`InterceptorApp`) |
+| Browser Auth | `auth.token.ts`, `auth.saga.ts`, `interceptor-client.ts`, `AuthProvider` | Access token (≤5 menit) hanya di memori, header `Authorization: Bearer`, refresh proaktif |
+| Onboarding Guard | `src/components/providers/onboarding-gate.tsx`, `resolve-user-journey.ts` | Pastikan `onboardedAt` terisi sebelum membuka dashboard/workspace |
+| Backend JWKS | `invitation-service` (`AUTH_MODE=keycloak`) | Verifikasi RS256 lewat JWKS realm + cache Redis `inv:jwks:*`; klaim `sub` = `users.id` |
 
-## Pemetaan error (facade → client)
+## Pemetaan error
 
 | Kasus | HTTP | Kode |
 |---|---|---|
-| Kredensial salah / realm tidak dikenal | 401 | `AUTH_CREDENTIAL_INVALID` |
-| Sudah ada sesi aktif di platform ini | 409 | `SESSION_VERIFY_BEFORE_LOGIN` |
-| Body tidak valid | 422 | `VALIDATION_FAILED` |
-| POST lintas origin | 403 | `UNAUTHORIZED` |
-| Tidak ada / sesi ditolak | 401 | `SESSION_HAS_NOT_FOUND` |
-| IAM tidak terjangkau | 503 | `ERROR_GENERAL` |
+| Kredensial / password saat ini salah | 401 | `AUTH_CREDENTIAL_INVALID` (`INV-00-006`) |
+| Verifikasi / setup akun Keycloak belum selesai | 401 | `SESSION_VERIFY_BEFORE_LOGIN` (`INV-01-001`) |
+| Token verifikasi / reset tidak valid atau kedaluwarsa | 400 | `ACCOUNT_TOKEN_INVALID` (`INV-22-001`) |
+| Kata sandi baru ditolak kebijakan realm | 422 | `ACCOUNT_PASSWORD_REJECTED` (`INV-22-002`) |
+| Body tidak valid | 422 | `VALIDATION_FAILED` (`INV-11-001`) |
+| POST lintas origin / belum login | 403 / 401 | `UNAUTHORIZED` / `SESSION_HAS_NOT_FOUND` |
+| Keycloak / flow akun tidak aktif | 503 | `ERROR_GENERAL` |
 
 ## Keamanan
 
-- Refresh token IAM hanya ada di dalam JWT Auth.js yang terenkripsi (httpOnly, `SameSite=Lax`, `__Secure-` di HTTPS).
-  Browser hanya menerima `{ accessToken, expiresAt, user }`; state `auth` tidak dipersist di Redux.
-- Identitas sosial dipercaya IAM hanya dari *confidential client*; email menautkan akun hanya bila
-  **terverifikasi** oleh provider.
-- `next`/`redirectTo` hanya path same-site; POST facade menolak `Origin` asing; OAuth memakai PKCE (S256).
-  Token dan password tidak pernah di-log.
-
-## Hal yang perlu diketahui
-
-- IAM mengizinkan **satu sesi aktif per user per platform** (juga untuk login sosial); login kedua mendapat
-  `SESSION_VERIFY_BEFORE_LOGIN`. Karena itu logout harus memanggil IAM.
-- **Timeout:** BFF → IAM 8 detik, kecuali panggilan pembuka sesi (`login`, `federated`) 20 detik; browser → login 30 detik.
-  Timeout terlalu pendek bisa membuka sesi yang tak pernah diterima browser dan mengunci user hingga 60 menit.
-- Invitation API belum bisa memverifikasi token IAM (`AUTH_MODE=jwt` butuh klaim `exp`), jadi di lokal API
-  berjalan di `AUTH_MODE=dev` dan frontend mengirim `x-user-id` di luar production.
-- Mode mock: MSW menjawab `/api/v1/iam/*`, tombol sosial disembunyikan, proxy dilewati.
-- Env server-only: `AUTH_SECRET`, `AUTH_URL`, `AUTH_GOOGLE_*`, `AUTH_GITHUB_*`, `IAM_CLIENT_SECRET`. Provider tanpa
-  kedua nilainya tidak ditawarkan.
+- Refresh token hanya ada di cookie httpOnly `yid_rt`; access token hanya di memori (tidak pernah disimpan di `localStorage` atau `redux-persist`).
+- Endpoint registrasi, kirim ulang verifikasi, dan lupa password selalu menjawab `202 { sent: true }` (*anti-enumeration*).
+- `KEYCLOAK_CLIENT_SECRET` hanya tersedia di server Next.js (`env.server.ts`), sedangkan admin secret Keycloak hanya ada di backend `invitation-service`.
+- Mode mock (`NEXT_PUBLIC_MOCK_ENABLED=true`): handler MSW melayani `/api/v1/auth/*` dan `/api/v1/account/*`.

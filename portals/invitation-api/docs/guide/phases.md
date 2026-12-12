@@ -10,14 +10,13 @@ Status: ✅ selesai & dites · ⏳ rencana
 | 4 | Plan, entitlement, kuota, voucher, order, mock gateway | `0004_billing` | ✅ |
 | 5 | Check-in hari H (usher, replay offline, walk-in, souvenir) | `0005_checkins` | ✅ |
 | 6 | Upload media (penyimpanan lokal) | `0006_media` | ✅ |
-| 7 | Siap produksi | – | ⏳ |
+| 7 | Keycloak OIDC, Account Flows Admin API, Onboarding & Product Tours, Referral Cuan | `20260615..20260616` | ✅ |
 | 8 | Fitur SaaS lanjutan | – | ⏳ |
 
 ## Phase 1 — Fondasi & tenancy ✅ {#phase-1}
 
-Envelope dan kode `INV-DD-NNN`, middleware (request id, recover, access log, CORS), auth `dev`/`jwt`,
-pembuatan user + workspace personal otomatis, resolusi tenant lewat `x-workspace-id`, dan aturan 404 lintas
-tenant. → [Akun & workspace](/reference/account)
+Envelope dan kode `INV-DD-NNN`, middleware `yuyuid-core` (request id, recover, access log, CORS), auth `keycloak`/`dev`,
+resolusi tenant lewat `x-workspace-id`, dan aturan 404 lintas tenant. → [Akun & workspace](/reference/account)
 
 ## Phase 2 — Undangan ✅ {#phase-2}
 
@@ -45,17 +44,12 @@ masuk kuota, souvenir, catatan, undo. → [Check-in](/reference/checkin)
 
 Upload multipart, deteksi tipe dari isi file (SVG ditolak), interface `Storage`. → [Media](/reference/media)
 
-## Phase 7 — Siap produksi ⏳ {#phase-7}
+## Phase 7 — Keycloak OIDC, Onboarding, Tours & Referral ✅ {#phase-7}
 
-1. **IAM / SSO**: verifikasi token `sso.service` (JWKS/RS256) menggantikan HS256. `/iam/*` tetap di SSO.
-2. **Payment gateway** Midtrans atau Xendit (belum diputuskan): `POST /webhooks/payments/{gateway}` dengan
-   verifikasi signature dan idempoten per `gateway_ref`; `simulate` dimatikan.
-3. **Job terjadwal**: kedaluwarsa order, berakhirnya upgrade, `invitation.active_days`, retensi data tamu
-   (UU PDP).
-4. **Keamanan**: rate limit endpoint publik (RSVP, token tamu), audit log.
-5. **Observability**: metrics Prometheus, tracing OpenTelemetry.
-6. **CI**: `go vet`, `go test -race` dengan PostgreSQL, `govulncheck`, build image.
-7. **Object storage** untuk media (S3/GCS + CDN).
+1. **Keycloak OIDC (`AUTH_MODE=keycloak`)**: verifikasi token RS256 JWKS realm `yuyuid` + cache Redis `inv:jwks:*` serta manajemen user (`/api/v1/account/*`) lewat `invitation-admin`.
+2. **Onboarding & Product Tours**: onboarding 3 langkah persisten + upload avatar + pelacakan tur Ant Design terpisah di `20260615000000_onboarding_and_product_tours`.
+3. **Referral & Komisi ("Cuan")**: atribusi referral, welcome discount 10% di billing, komisi idempoten, dan pengajuan payout di `20260616000000_referral_system`.
+4. **Produksi lanjutan** *(rencana)*: webhook payment gateway nyata (`Midtrans`/`Xendit`), job kedaluwarsa order/retensi UU PDP, metrics & tracing, serta object storage (S3/GCS).
 
 ## Phase 8 — Fitur SaaS lanjutan ⏳ {#phase-8}
 

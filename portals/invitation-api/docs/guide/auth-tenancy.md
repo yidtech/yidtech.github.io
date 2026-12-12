@@ -6,35 +6,34 @@ Diatur oleh variabel `AUTH_MODE`.
 
 | Mode | Identitas user | Kapan dipakai |
 |---|---|---|
-| `dev` | Header `x-user-id`; tanpa header → `DEV_USER_ID` (default `usr_001`) | Lokal & test. **Ditolak saat start** bila `APP_ENV=production`. |
-| `jwt` | `Authorization: Bearer <token>` HS256, diverifikasi dengan `JWT_SECRET` | Staging / produksi (sementara, sampai verifier SSO di Phase 7). |
+| `keycloak` | `Authorization: Bearer <token>` RS256 (Keycloak 26 JWKS realm `yuyuid`, cache memori + Redis `inv:jwks:*`) | Staging & produksi (dan lokal saat terhubung ke Keycloak). Memvalidasi `iss`, `exp`, `typ`, `azp` (+ `aud`). |
+| `dev` | `DEV_USER_ID` (default `usr_001`) atau Bearer JWT dev | Hanya lokal & test. **Ditolak saat start** bila `APP_ENV=production`. |
 
 Klaim JWT yang dibaca:
 
 | Klaim | Wajib | Arti |
 |---|---|---|
-| `sub` | ya | User id |
+| `sub` | ya | User id (`users.id`) |
 | `exp` | ya | Kedaluwarsa (detik epoch) |
-| `iss` | bila `JWT_ISSUER` diisi | Harus sama dengan `JWT_ISSUER` |
+| `iss` | ya (`keycloak`) | Issuer realm Keycloak |
+| `azp` | ya (`keycloak`) | Client ID (`KEYCLOAK_CLIENT_ID`) |
 | `name`, `email` | tidak | Dipakai saat user pertama kali dibuat |
 
-Token tidak ada, rusak, atau kedaluwarsa → `401 INV-00-005`.
+Token tidak ada, rusak, atau kedaluwarsa → `401 INV-00-005` / `INV-00-007`. Header lama `x-realm`, `x-client-id`, dan `x-user-id` tidak dipakai lagi.
 
-### Provisioning otomatis
+### Provisioning awal & onboarding wajib
 
-User yang pertama kali terlihat otomatis dibuat beserta **workspace personal** (`kind: "personal"`, nama
-"Workspace Pribadi", role `owner`). Ini setara dengan sign-up; tidak ada endpoint registrasi terpisah.
+Middleware auth membuat baris `users` saat pertama kali user terautentikasi (`users.id = sub`). Selanjutnya user **wajib menyelesaikan `/onboarding`** (mengisi nama, nomor WhatsApp, tipe akun, serta membuat workspace pertama) sebelum mengakses endpoint tenant atau `POST/PATCH /workspaces` (jika belum, backend menjawab **`403 INV-20-001`**).
 
 ## Header request
 
 | Header | Wajib | Keterangan |
 |---|---|---|
-| `Authorization` | mode `jwt` | `Bearer <access token>` |
-| `x-user-id` | mode `dev` | User id tepercaya (hanya non-produksi) |
+| `Authorization` | mode `keycloak` | `Bearer <access token>` |
 | `x-workspace-id` | tidak | Workspace aktif. Tanpa header → workspace personal user. |
-| `Idempotency-Key` | tidak | Hanya `POST /billing/orders` (maks 128 karakter). |
+| `Idempotency-Key` | tidak | `POST /billing/orders` (maks 128 karakter). |
 | `Content-Type` | untuk body | `application/json`, kecuali upload media (`multipart/form-data`). |
-| `x-state`, `x-realm`, `x-client-id`, `Accept-Language` | tidak | Dikirim frontend; diizinkan CORS, belum dipakai backend. |
+| `x-state`, `Accept-Language` | tidak | Konteks environment dan bahasa respons/validasi. |
 
 Setiap response membawa `X-Request-Id` (diteruskan dari request bila ada) untuk korelasi log.
 
@@ -51,14 +50,16 @@ Workspace adalah tenant. Semua data dashboard (undangan, tamu, order, media) mil
 
 ```bash
 # Workspace milik orang lain → 404
-curl -s -H 'x-workspace-id: ws_bukan_milikku' localhost:8080/api/v1/invitations
+curl -s -H 'x-workspace-id: ws_bukan_milikku' localhost:8081/api/v1/invitations
 # {"success":false,"code":"INV-00-004","message":"Workspace not found","data":null}
 ```
 
 ## Endpoint tanpa auth
 
 - `GET /healthz`, `GET /readyz` (di luar `/api/v1`)
+- `POST /account/{register,resend-verification,forgot-password,verify-email,reset-password}`
 - `GET /billing/plans`
+- `GET /referrals/validate`
 - `GET /public/invitations/{slug}`
 - `GET /public/invitations/{slug}/guests/{token}`
 - `POST /public/invitations/{slug}/rsvps`
@@ -66,5 +67,4 @@ curl -s -H 'x-workspace-id: ws_bukan_milikku' localhost:8080/api/v1/invitations
 
 ## CORS
 
-Origin yang diizinkan diatur `CORS_ORIGINS` (default `http://localhost:4001`, dev server invitation-web;
-`*` mengizinkan semua). Preflight dijawab `204` dengan `Access-Control-Max-Age: 600`.
+Origin yang diizinkan diatur `CORS_ALLOW_ORIGINS` (default `http://localhost:4001,http://localhost:3000`). Preflight dijawab `204` dengan `Access-Control-Max-Age: 600`.
